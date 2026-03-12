@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>腾讯文档 DOC 品类数据分析报告</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    min-height: 100vh;
+  }
+  .header {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    color: #fff;
+    padding: 28px 40px;
+    text-align: center;
+  }
+  .header h1 { font-size: 26px; font-weight: 600; }
+  .header p { margin-top: 8px; font-size: 14px; opacity: 0.85; }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+  /* Filter Bar */
+  .filter-bar {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .filter-bar label { font-size: 13px; color: #666; font-weight: 500; }
+  .filter-group { display: flex; align-items: center; gap: 8px; }
+  .filter-group select {
+    padding: 6px 12px;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fff;
+    cursor: pointer;
+    min-width: 140px;
+  }
+  .filter-group select:focus { border-color: #1a73e8; outline: none; }
+  .filter-reset {
+    padding: 6px 16px;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    color: #666;
+    transition: all 0.2s;
+  }
+  .filter-reset:hover { border-color: #1a73e8; color: #1a73e8; }
+
+  /* KPI Cards */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    text-align: center;
+    transition: transform 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+  .kpi-card .kpi-label { font-size: 13px; color: #888; margin-bottom: 8px; }
+  .kpi-card .kpi-value { font-size: 28px; font-weight: 700; color: #1a73e8; }
+  .kpi-card .kpi-sub { font-size: 12px; color: #aaa; margin-top: 6px; }
+  .kpi-card:nth-child(2) .kpi-value { color: #34a853; }
+  .kpi-card:nth-child(3) .kpi-value { color: #ea4335; }
+  .kpi-card:nth-child(4) .kpi-value { color: #fbbc04; }
+  .kpi-card:nth-child(5) .kpi-value { color: #9c27b0; }
+
+  /* Derived KPI */
+  .kpi-derived-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .kpi-derived {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+  .kpi-derived .kpi-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+  .kpi-derived .kpi-value { font-size: 22px; font-weight: 700; }
+
+  /* Chart sections */
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+    margin: 28px 0 14px;
+    padding-left: 12px;
+    border-left: 4px solid #1a73e8;
+  }
+  .chart-row {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .chart-row.col2 { grid-template-columns: 1fr 1fr; }
+  .chart-row.col3 { grid-template-columns: 1fr 1fr 1fr; }
+  .chart-row.col1 { grid-template-columns: 1fr; }
+  .chart-box {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .chart-box .chart-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #555;
+    margin-bottom: 8px;
+  }
+  .chart { width: 100%; }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex;
+    gap: 0;
+    margin-bottom: 0;
+  }
+  .tab-btn {
+    padding: 8px 20px;
+    font-size: 13px;
+    border: 1px solid #d9d9d9;
+    background: #fafafa;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-bottom: none;
+  }
+  .tab-btn:first-child { border-radius: 8px 0 0 0; }
+  .tab-btn:last-child { border-radius: 0 8px 0 0; }
+  .tab-btn.active { background: #fff; color: #1a73e8; font-weight: 600; border-bottom: 2px solid #1a73e8; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .kpi-derived-row { grid-template-columns: repeat(2, 1fr); }
+    .chart-row.col2, .chart-row.col3 { grid-template-columns: 1fr; }
+  }
+
+  /* Table */
+  .data-table-wrapper { overflow-x: auto; margin-top: 10px; }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.data-table th {
+    background: #f5f7fa;
+    padding: 10px 12px;
+    text-align: right;
+    border-bottom: 2px solid #e0e0e0;
+    font-weight: 600;
+    color: #555;
+    white-space: nowrap;
+  }
+  table.data-table th:first-child,
+  table.data-table th:nth-child(2),
+  table.data-table th:nth-child(3) { text-align: left; }
+  table.data-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f0f0f0;
+    text-align: right;
+    white-space: nowrap;
+  }
+  table.data-table td:first-child,
+  table.data-table td:nth-child(2),
+  table.data-table td:nth-child(3) { text-align: left; }
+  table.data-table tr:hover { background: #f8faff; }
+
+  /* Insight box */
+  .chart-insight {
+    background: #f8fafe;
+    border-left: 3px solid #1a73e8;
+    border-radius: 0 6px 6px 0;
+    padding: 10px 16px;
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #444;
+  }
+  .chart-insight b { color: #1a73e8; }
+  .chart-insight .highlight-green { color: #34a853; font-weight: 600; }
+  .chart-insight .highlight-red { color: #ea4335; font-weight: 600; }
+  .chart-insight .highlight-orange { color: #e65100; font-weight: 600; }
+  table.data-table .rate-high { color: #34a853; font-weight: 600; }
+  table.data-table .rate-mid { color: #fbbc04; font-weight: 600; }
+  table.data-table .rate-low { color: #ea4335; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>腾讯文档 DOC 品类 · 创建编辑浏览协作数据分析</h1>
+  <p>数据日期：2026-03-09 | 分析维度：创建渠道 / 创建来源 / 创建方式</p>
+</div>
+
+<div class="container">
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>创建渠道：</label>
+      <select id="filterChannel" onchange="applyFilter()">
+        <option value="全部">全部</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>创建来源：</label>
+      <select id="filterSource" onchange="applyFilter()">
+        <option value="全部">全部</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>创建方式：</label>
+      <select id="filterMethod" onchange="applyFilter()">
+        <option value="全部">全部</option>
+      </select>
+    </div>
+    <button class="filter-reset" onclick="resetFilter()">重置筛选</button>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">创建文档数</div>
+      <div class="kpi-value" id="kpiCreate">-</div>
+      <div class="kpi-sub">文档级</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">编辑文档数</div>
+      <div class="kpi-value" id="kpiEdit">-</div>
+      <div class="kpi-sub">文档级</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">协作文档数</div>
+      <div class="kpi-value" id="kpiCollab">-</div>
+      <div class="kpi-sub">文档级</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">创建用户数</div>
+      <div class="kpi-value" id="kpiUser">-</div>
+      <div class="kpi-sub">用户级</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">浏览用户数</div>
+      <div class="kpi-value" id="kpiBrowse">-</div>
+      <div class="kpi-sub">用户级</div>
+    </div>
+  </div>
+
+  <!-- Derived KPIs -->
+  <div class="kpi-derived-row">
+    <div class="kpi-derived">
+      <div class="kpi-label">编辑转化率（编辑文档数/创建文档数）</div>
+      <div class="kpi-value" id="kpiEditRate" style="color:#34a853">-</div>
+    </div>
+    <div class="kpi-derived">
+      <div class="kpi-label">协作转化率（协作文档数/创建文档数）</div>
+      <div class="kpi-value" id="kpiCollabRate" style="color:#ea4335">-</div>
+    </div>
+    <div class="kpi-derived">
+      <div class="kpi-label">人均创建文档数</div>
+      <div class="kpi-value" id="kpiPerUser" style="color:#1a73e8">-</div>
+    </div>
+    <div class="kpi-derived">
+      <div class="kpi-label">浏览/创建用户比</div>
+      <div class="kpi-value" id="kpiBrowseRatio" style="color:#9c27b0">-</div>
+    </div>
+  </div>
+
+  <!-- Section 1: 交叉分析 - 桑基图 -->
+  <div class="section-title">一、创建渠道/来源/方式分析</div>
+  <div class="chart-row col1">
+    <div class="chart-box">
+      <div class="chart-title">创建渠道 → 创建来源 → 创建方式（流量=创建文档数）</div>
+      <div id="chartSankey" class="chart" style="height:560px"></div>
+      <div class="chart-insight" id="insightSankey"></div>
+    </div>
+  </div>
+
+  <!-- Section 2: 按创建渠道 -->
+  <div class="section-title">二、按创建渠道/来源/方式 → 文档行为分析</div>
+  <div class="chart-row col2">
+    <div class="chart-box">
+      <div class="chart-title">各渠道 → 文档行为（编辑/协作文档数）</div>
+      <div id="chartChannelDocSankey" class="chart" style="height:420px"></div>
+      <div class="chart-insight" id="insightChannelDoc"></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">各来源 → 文档行为（编辑/协作文档数）</div>
+      <div id="chartSourceDocSankey" class="chart" style="height:420px"></div>
+      <div class="chart-insight" id="insightSourceDoc"></div>
+    </div>
+  </div>
+  <div class="chart-row col1">
+    <div class="chart-box">
+      <div class="chart-title">各创建方式 → 文档行为（编辑/协作文档数）</div>
+      <div id="chartMethodDocSankey" class="chart" style="height:520px"></div>
+      <div class="chart-insight" id="insightMethodDoc"></div>
+    </div>
+  </div>
+  <div class="chart-row col1">
+    <div class="chart-box">
+      <div class="chart-title">协作文档的来源构成（渠道×来源×方式）</div>
+      <div id="chartCollabCompose" class="chart" style="height:480px"></div>
+      <div class="chart-insight" id="insightCollabCompose"></div>
+    </div>
+  </div>
+  <div class="chart-row col1">
+    <div class="chart-box">
+      <div class="chart-title">创建用户数 vs 浏览用户数（气泡大小=协作文档数，颜色=创建渠道）</div>
+      <div id="chartScatter" class="chart" style="height:480px"></div>
+      <div class="chart-insight" id="insightScatter"></div>
+    </div>
+  </div>
+
+  <!-- Section 3: 明细数据表 -->
+  <div class="section-title" style="cursor:pointer;user-select:none;" onclick="toggleTable()">三、明细数据表 <span id="tableToggleIcon" style="font-size:14px;color:#888;">▶ 点击展开</span></div>
+  <div class="chart-box" id="tableContainer" style="display:none;">
+    <div class="data-table-wrapper">
+      <table class="data-table" id="detailTable">
+        <thead>
+          <tr>
+            <th>创建渠道</th><th>创建来源</th><th>创建方式</th>
+            <th>创建文档数</th><th>编辑文档数</th><th>协作文档数</th>
+            <th>创建用户数</th><th>浏览用户数</th>
+            <th>编辑率</th><th>协作率</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== Raw Data =====
+const RAW_DATA = [{"创建渠道":"微信","创建来源":"外部文件上传","创建方式":"微信更多打开方式-单文件","创建文档数":100877,"编辑文档数":34868,"协作文档数":6495,"创建用户数":50859,"浏览用户数":91923},{"创建渠道":"客户端/Web","创建来源":"内部原生创建","创建方式":"列表页-空白创建在线文档","创建文档数":51143,"编辑文档数":34577,"协作文档数":8518,"创建用户数":36516,"浏览用户数":90560},{"创建渠道":"QQ","创建来源":"外部文件上传","创建方式":"QQ本地文件","创建文档数":51751,"编辑文档数":13610,"协作文档数":3075,"创建用户数":37228,"浏览用户数":46733},{"创建渠道":"微信","创建来源":"内部原生创建","创建方式":"列表页-空白创建在线文档","创建文档数":30824,"编辑文档数":21885,"协作文档数":4332,"创建用户数":23205,"浏览用户数":43323},{"创建渠道":"微信","创建来源":"外部文件上传","创建方式":"列表页-office文件导入","创建文档数":11302,"编辑文档数":5294,"协作文档数":4331,"创建用户数":6955,"浏览用户数":41352},{"创建渠道":"客户端/Web","创建来源":"外部文件上传","创建方式":"列表页-office文件导入","创建文档数":19287,"编辑文档数":5699,"协作文档数":3882,"创建用户数":11319,"浏览用户数":33680},{"创建渠道":"QQ","创建来源":"外部文件上传","创建方式":"其它","创建文档数":23316,"编辑文档数":11917,"协作文档数":1566,"创建用户数":22614,"浏览用户数":24543},{"创建渠道":"客户端/Web","创建来源":"内部原生创建","创建方式":"其它","创建文档数":9483,"编辑文档数":6132,"协作文档数":2618,"创建用户数":5995,"浏览用户数":21984},{"创建渠道":"客户端/Web","创建来源":"内部原生创建","创建方式":"详情页-导入/操作生成","创建文档数":14196,"编辑文档数":7706,"协作文档数":2332,"创建用户数":8795,"浏览用户数":21747},{"创建渠道":"QQ","创建来源":"外部文件上传","创建方式":"详情页-导入/操作生成","创建文档数":17034,"编辑文档数":8791,"协作文档数":955,"创建用户数":9918,"浏览用户数":20171},{"创建渠道":"其它","创建来源":"内部原生创建","创建方式":"文库","创建文档数":21013,"编辑文档数":4724,"协作文档数":480,"创建用户数":14616,"浏览用户数":19021},{"创建渠道":"客户端/Web","创建来源":"外部文件上传","创建方式":"详情页-导入/操作生成","创建文档数":12865,"编辑文档数":5034,"协作文档数":1620,"创建用户数":6207,"浏览用户数":18277},{"创建渠道":"微信","创建来源":"外部文件上传","创建方式":"微信更多打开方式-压缩包","创建文档数":144113,"编辑文档数":880,"协作文档数":476,"创建用户数":32629,"浏览用户数":16168},{"创建渠道":"客户端/Web","创建来源":"外部文件上传","创建方式":"开放平台","创建文档数":7560,"编辑文档数":1672,"协作文档数":1262,"创建用户数":5926,"浏览用户数":12315},{"创建渠道":"微信","创建来源":"外部文件上传","创建方式":"其它","创建文档数":19621,"编辑文档数":5071,"协作文档数":60,"创建用户数":18503,"浏览用户数":12296},{"创建渠道":"QQ","创建来源":"外部文件上传","创建方式":"列表页-office文件导入","创建文档数":4115,"编辑文档数":1973,"协作文档数":882,"创建用户数":2888,"浏览用户数":9911},{"创建渠道":"QQ","创建来源":"内部原生创建","创建方式":"列表页-空白创建在线文档","创建文档数":4815,"编辑文档数":3400,"协作文档数":529,"创建用户数":3476,"浏览用户数":9587},{"创建渠道":"客户端/Web","创建来源":"内部原生创建","创建方式":"QQ本地文件","创建文档数":6085,"编辑文档数":313,"协作文档数":473,"创建用户数":3645,"浏览用户数":7548},{"创建渠道":"微信","创建来源":"外部文件上传","创建方式":"详情页-导入/操作生成","创建文档数":8428,"编辑文档数":3297,"协作文档数":442,"创建用户数":4497,"浏览用户数":7499},{"创建渠道":"微信","创建来源":"内部原生创建","创建方式":"其它","创建文档数":3656,"编辑文档数":1673,"协作文档数":935,"创建用户数":2917,"浏览用户数":7438},{"创建渠道":"客户端/Web","创建来源":"外部文件上传","创建方式":"QQ本地文件","创建文档数":7100,"编辑文档数":798,"协作文档数":411,"创建用户数":2732,"浏览用户数":6402},{"创建渠道":"微信","创建来源":"内部原生创建","创建方式":"详情页-导入/操作生成","创建文档数":3671,"编辑文档数":1869,"协作文档数":710,"创建用户数":2957,"浏览用户数":5888},{"创建渠道":"客户端/Web","创建来源":"外部文件上传","创建方式":"列表页-其它方式","创建文档数":14212,"编辑文档数":962,"协作文档数":274,"创建用户数":3566,"浏览用户数":4595},{"创建渠道":"客户端/Web","创建来源":"外部文件上传","创建方式":"其它","创建文档数":4657,"编辑文档数":1570,"协作文档数":302,"创建用户数":3722,"浏览用户数":4447},{"创建渠道":"QQ","创建来源":"内部原生创建","创建方式":"其它","创建文档数":1967,"编辑文档数":945,"协作文档数":250,"创建用户数":1790,"浏览用户数":4114},{"创建渠道":"QQ","创建来源":"内部原生创建","创建方式":"QQ本地文件","创建文档数":2229,"编辑文档数":1453,"协作文档数":277,"创建用户数":1541,"浏览用户数":2934},{"创建渠道":"微信","创建来源":"外部文件上传","创建方式":"列表页-其它方式","创建文档数":5708,"编辑文档数":1579,"协作文档数":26,"创建用户数":2576,"浏览用户数":2933},{"创建渠道":"其它","创建来源":"内部原生创建","创建方式":"其它","创建文档数":12537,"编辑文档数":667,"协作文档数":178,"创建用户数":5005,"浏览用户数":2797},{"创建渠道":"微信","创建来源":"未知","创建方式":"详情页-导入/操作生成","创建文档数":3655,"编辑文档数":643,"协作文档数":279,"创建用户数":2562,"浏览用户数":2762},{"创建渠道":"QQ","创建来源":"内部原生创建","创建方式":"详情页-导入/操作生成","创建文档数":1831,"编辑文档数":1340,"协作文档数":188,"创建用户数":1306,"浏览用户数":2713},{"创建渠道":"其它","创建来源":"外部文件上传","创建方式":"其它","创建文档数":7419,"编辑文档数":431,"协作文档数":295,"创建用户数":7046,"浏览用户数":2577},{"创建渠道":"其它","创建来源":"内部原生创建","创建方式":"详情页-导入/操作生成","创建文档数":3374,"编辑文档数":582,"协作文档数":213,"创建用户数":1482,"浏览用户数":2495},{"创建渠道":"其它","创建来源":"内部原生创建","创建方式":"列表页-空白创建在线文档","创建文档数":1694,"编辑文档数":688,"协作文档数":216,"创建用户数":1263,"浏览用户数":2298},{"创建渠道":"客户端/Web","创建来源":"未知","创建方式":"详情页-导入/操作生成","创建文档数":2770,"编辑文档数":1054,"协作文档数":179,"创建用户数":1061,"浏览用户数":2267},{"创建渠道":"客户端/Web","创建来源":"未知","创建方式":"列表页-其它方式","创建文档数":1259,"编辑文档数":836,"协作文档数":227,"创建用户数":835,"浏览用户数":2007},{"创建渠道":"微信","创建来源":"未知","创建方式":"列表页-其它方式","创建文档数":932,"编辑文档数":453,"协作文档数":183,"创建用户数":733,"浏览用户数":1855},{"创建渠道":"QQ","创建来源":"外部文件上传","创建方式":"列表页-其它方式","创建文档数":1270,"编辑文档数":366,"协作文档数":63,"创建用户数":1100,"浏览用户数":1243},{"创建渠道":"客户端/Web","创建来源":"内部原生创建","创建方式":"列表页-其它方式","创建文档数":890,"编辑文档数":556,"协作文档数":41,"创建用户数":596,"浏览用户数":729},{"创建渠道":"其它","创建来源":"内部原生创建","创建方式":"开放平台","创建文档数":998,"编辑文档数":285,"协作文档数":424,"创建用户数":346,"浏览用户数":721},{"创建渠道":"其它","创建来源":"外部文件上传","创建方式":"列表页-office文件导入","创建文档数":392,"编辑文档数":124,"协作文档数":86,"创建用户数":149,"浏览用户数":719},{"创建渠道":"QQ","创建来源":"内部原生创建","创建方式":"开放平台","创建文档数":616,"编辑文档数":321,"协作文档数":40,"创建用户数":518,"浏览用户数":719},{"创建渠道":"其它","创建来源":"内部原生创建","创建方式":"列表页-其它方式","创建文档数":2417,"编辑文档数":150,"协作文档数":21,"创建用户数":1072,"浏览用户数":641},{"创建渠道":"其它","创建来源":"外部文件上传","创建方式":"详情页-导入/操作生成","创建文档数":860,"编辑文档数":176,"协作文档数":70,"创建用户数":485,"浏览用户数":626},{"创建渠道":"微信","创建来源":"内部原生创建","创建方式":"AI生成","创建文档数":477,"编辑文档数":144,"协作文档数":36,"创建用户数":352,"浏览用户数":559},{"创建渠道":"QQ","创建来源":"未知","创建方式":"QQ本地文件","创建文档数":199,"编辑文档数":78,"协作文档数":45,"创建用户数":146,"浏览用户数":537},{"创建渠道":"微信","创建来源":"外部文件上传","创建方式":"开放平台","创建文档数":288,"编辑文档数":109,"协作文档数":19,"创建用户数":252,"浏览用户数":524},{"创建渠道":"其它","创建来源":"外部文件上传","创建方式":"开放平台","创建文档数":2455,"编辑文档数":81,"协作文档数":41,"创建用户数":1747,"浏览用户数":465},{"创建渠道":"QQ","创建来源":"未知","创建方式":"详情页-导入/操作生成","创建文档数":845,"编辑文档数":165,"协作文档数":37,"创建用户数":483,"浏览用户数":435},{"创建渠道":"其它","创建来源":"未知","创建方式":"详情页-导入/操作生成","创建文档数":7258,"编辑文档数":156,"协作文档数":13,"创建用户数":3732,"浏览用户数":405},{"创建渠道":"QQ","创建来源":"未知","创建方式":"列表页-其它方式","创建文档数":161,"编辑文档数":81,"协作文档数":25,"创建用户数":105,"浏览用户数":298},{"创建渠道":"客户端/Web","创建来源":"未知","创建方式":"QQ本地文件","创建文档数":512,"编辑文档数":67,"协作文档数":17,"创建用户数":231,"浏览用户数":231},{"创建渠道":"客户端/Web","创建来源":"内部原生创建","创建方式":"AI生成","创建文档数":220,"编辑文档数":71,"协作文档数":13,"创建用户数":160,"浏览用户数":215},{"创建渠道":"QQ","创建来源":"未知","创建方式":"开放平台","创建文档数":161,"编辑文档数":64,"协作文档数":10,"创建用户数":138,"浏览用户数":185},{"创建渠道":"QQ","创建来源":"外部文件上传","创建方式":"开放平台","创建文档数":110,"编辑文档数":46,"协作文档数":11,"创建用户数":92,"浏览用户数":170},{"创建渠道":"微信","创建来源":"外部文件上传","创建方式":"QQ本地文件","创建文档数":99,"编辑文档数":42,"协作文档数":17,"创建用户数":79,"浏览用户数":167},{"创建渠道":"其它","创建来源":"内部原生创建","创建方式":"AI生成","创建文档数":214,"编辑文档数":121,"协作文档数":14,"创建用户数":117,"浏览用户数":162},{"创建渠道":"其它","创建来源":"未知","创建方式":"QQ本地文件","创建文档数":426,"编辑文档数":23,"协作文档数":2,"创建用户数":240,"浏览用户数":143},{"创建渠道":"QQ","创建来源":"内部原生创建","创建方式":"列表页-其它方式","创建文档数":94,"编辑文档数":71,"协作文档数":13,"创建用户数":88,"浏览用户数":130},{"创建渠道":"其它","创建来源":"内部原生创建","创建方式":"QQ本地文件","创建文档数":141,"编辑文档数":24,"协作文档数":2,"创建用户数":111,"浏览用户数":90},{"创建渠道":"客户端/Web","创建来源":"未知","创建方式":"其它","创建文档数":99,"编辑文档数":49,"协作文档数":9,"创建用户数":76,"浏览用户数":86},{"创建渠道":"客户端/Web","创建来源":"内部原生创建","创建方式":"开放平台","创建文档数":494,"编辑文档数":31,"协作文档数":6,"创建用户数":59,"浏览用户数":69},{"创建渠道":"微信","创建来源":"未知","创建方式":"其它","创建文档数":57,"编辑文档数":14,"协作文档数":3,"创建用户数":52,"浏览用户数":57},{"创建渠道":"其它","创建来源":"外部文件上传","创建方式":"QQ本地文件","创建文档数":60,"编辑文档数":9,"协作文档数":0,"创建用户数":55,"浏览用户数":38},{"创建渠道":"QQ","创建来源":"内部原生创建","创建方式":"AI生成","创建文档数":39,"编辑文档数":15,"协作文档数":1,"创建用户数":30,"浏览用户数":36},{"创建渠道":"其它","创建来源":"未知","创建方式":"列表页-其它方式","创建文档数":142,"编辑文档数":19,"协作文档数":5,"创建用户数":76,"浏览用户数":28},{"创建渠道":"其它","创建来源":"未知","创建方式":"开放平台","创建文档数":357,"编辑文档数":0,"协作文档数":0,"创建用户数":197,"浏览用户数":22},{"创建渠道":"微信","创建来源":"内部原生创建","创建方式":"文库","创建文档数":21,"编辑文档数":5,"协作文档数":2,"创建用户数":19,"浏览用户数":18},{"创建渠道":"QQ","创建来源":"未知","创建方式":"其它","创建文档数":26,"编辑文档数":2,"协作文档数":0,"创建用户数":19,"浏览用户数":18},{"创建渠道":"微信","创建来源":"内部原生创建","创建方式":"开放平台","创建文档数":10,"编辑文档数":8,"协作文档数":4,"创建用户数":10,"浏览用户数":17},{"创建渠道":"微信","创建来源":"未知","创建方式":"QQ本地文件","创建文档数":15,"编辑文档数":4,"协作文档数":1,"创建用户数":15,"浏览用户数":14},{"创建渠道":"其它","创建来源":"外部文件上传","创建方式":"列表页-其它方式","创建文档数":247,"编辑文档数":1,"协作文档数":1,"创建用户数":23,"浏览用户数":9},{"创建渠道":"微信","创建来源":"内部原生创建","创建方式":"列表页-其它方式","创建文档数":5,"编辑文档数":2,"协作文档数":1,"创建用户数":5,"浏览用户数":6},{"创建渠道":"客户端/Web","创建来源":"外部文件上传","创建方式":"微信更多打开方式-压缩包","创建文档数":9,"编辑文档数":0,"协作文档数":0,"创建用户数":3,"浏览用户数":3},{"创建渠道":"微信","创建来源":"未知","创建方式":"文库","创建文档数":6,"编辑文档数":0,"协作文档数":0,"创建用户数":5,"浏览用户数":3},{"创建渠道":"微信","创建来源":"内部原生创建","创建方式":"微信更多打开方式-压缩包","创建文档数":2,"编辑文档数":0,"协作文档数":0,"创建用户数":2,"浏览用户数":2},{"创建渠道":"其它","创建来源":"未知","创建方式":"其它","创建文档数":79,"编辑文档数":2,"协作文档数":0,"创建用户数":14,"浏览用户数":2},{"创建渠道":"微信","创建来源":"未知","创建方式":"微信更多打开方式-压缩包","创建文档数":2,"编辑文档数":2,"协作文档数":0,"创建用户数":1,"浏览用户数":2},{"创建渠道":"微信","创建来源":"内部原生创建","创建方式":"QQ本地文件","创建文档数":2,"编辑文档数":1,"协作文档数":0,"创建用户数":2,"浏览用户数":1},{"创建渠道":"其它","创建来源":"内部原生创建","创建方式":"微信更多打开方式-压缩包","创建文档数":1,"编辑文档数":0,"协作文档数":0,"创建用户数":1,"浏览用户数":0},{"创建渠道":"其它","创建来源":"未知","创建方式":"文库","创建文档数":1,"编辑文档数":0,"协作文档数":0,"创建用户数":1,"浏览用户数":0},{"创建渠道":"客户端/Web","创建来源":"未知","创建方式":"开放平台","创建文档数":31,"编辑文档数":0,"协作文档数":0,"创建用户数":16,"浏览用户数":0},{"创建渠道":"客户端/Web","创建来源":"内部原生创建","创建方式":"文库","创建文档数":1,"编辑文档数":0,"协作文档数":0,"创建用户数":1,"浏览用户数":0}];
+
+// ===== Helpers =====
+const CHANNELS = ['微信', '客户端/Web', 'QQ', '其它'];
+const SOURCES = ['外部文件上传', '内部原生创建', '未知'];
+const COLORS = { '微信': '#07c160', '客户端/Web': '#1a73e8', 'QQ': '#faad14', '其它': '#8c8c8c' };
+const METRIC_COLORS = ['#1a73e8', '#34a853', '#ea4335', '#fbbc04', '#9c27b0'];
+
+// 剔除创建文档数小于200的行
+const DATA = RAW_DATA.filter(d => d.创建文档数 >= 200);
+let filteredData = [...DATA];
+
+function fmt(n) {
+  if (n >= 10000) return (n / 10000).toFixed(1) + '万';
+  return n.toLocaleString();
+}
+function pct(a, b) { return b === 0 ? '0%' : (a / b * 100).toFixed(1) + '%'; }
+function pctNum(a, b) { return b === 0 ? 0 : +(a / b * 100).toFixed(1); }
+
+function groupBy(data, key) {
+  const map = {};
+  data.forEach(d => {
+    const k = d[key];
+    if (!map[k]) map[k] = { 创建文档数: 0, 编辑文档数: 0, 协作文档数: 0, 创建用户数: 0, 浏览用户数: 0 };
+    map[k].创建文档数 += d.创建文档数;
+    map[k].编辑文档数 += d.编辑文档数;
+    map[k].协作文档数 += d.协作文档数;
+    map[k].创建用户数 += d.创建用户数;
+    map[k].浏览用户数 += d.浏览用户数;
+  });
+  return map;
+}
+
+function groupBy2(data, key1, key2) {
+  const map = {};
+  data.forEach(d => {
+    const k = d[key1] + '||' + d[key2];
+    if (!map[k]) map[k] = { 创建文档数: 0, 编辑文档数: 0, 协作文档数: 0, 创建用户数: 0, 浏览用户数: 0 };
+    map[k].创建文档数 += d.创建文档数;
+    map[k].编辑文档数 += d.编辑文档数;
+    map[k].协作文档数 += d.协作文档数;
+    map[k].创建用户数 += d.创建用户数;
+    map[k].浏览用户数 += d.浏览用户数;
+  });
+  return map;
+}
+
+function sumField(data, field) { return data.reduce((s, d) => s + d[field], 0); }
+
+// ===== Init filters =====
+function initFilters() {
+  const ch = [...new Set(DATA.map(d => d.创建渠道))];
+  const sr = [...new Set(DATA.map(d => d.创建来源))];
+  const mt = [...new Set(DATA.map(d => d.创建方式))];
+  const fCh = document.getElementById('filterChannel');
+  const fSr = document.getElementById('filterSource');
+  const fMt = document.getElementById('filterMethod');
+  ch.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; fCh.appendChild(o); });
+  sr.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; fSr.appendChild(o); });
+  mt.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; fMt.appendChild(o); });
+}
+
+function applyFilter() {
+  const ch = document.getElementById('filterChannel').value;
+  const sr = document.getElementById('filterSource').value;
+  const mt = document.getElementById('filterMethod').value;
+  filteredData = DATA.filter(d => {
+    if (ch !== '全部' && d.创建渠道 !== ch) return false;
+    if (sr !== '全部' && d.创建来源 !== sr) return false;
+    if (mt !== '全部' && d.创建方式 !== mt) return false;
+    return true;
+  });
+  renderAll();
+}
+
+function resetFilter() {
+  document.getElementById('filterChannel').value = '全部';
+  document.getElementById('filterSource').value = '全部';
+  document.getElementById('filterMethod').value = '全部';
+  filteredData = [...DATA];
+  renderAll();
+}
+
+// ===== Charts =====
+const charts = {};
+function initChart(id) {
+  if (charts[id]) charts[id].dispose();
+  charts[id] = echarts.init(document.getElementById(id));
+  return charts[id];
+}
+
+function renderKPI() {
+  const tc = sumField(filteredData, '创建文档数');
+  const te = sumField(filteredData, '编辑文档数');
+  const tco = sumField(filteredData, '协作文档数');
+  const tu = sumField(filteredData, '创建用户数');
+  const tb = sumField(filteredData, '浏览用户数');
+  document.getElementById('kpiCreate').textContent = fmt(tc);
+  document.getElementById('kpiEdit').textContent = fmt(te);
+  document.getElementById('kpiCollab').textContent = fmt(tco);
+  document.getElementById('kpiUser').textContent = fmt(tu);
+  document.getElementById('kpiBrowse').textContent = fmt(tb);
+  document.getElementById('kpiEditRate').textContent = pct(te, tc);
+  document.getElementById('kpiCollabRate').textContent = pct(tco, tc);
+  document.getElementById('kpiPerUser').textContent = tu === 0 ? '-' : (tc / tu).toFixed(2);
+  document.getElementById('kpiBrowseRatio').textContent = tu === 0 ? '-' : (tb / tu).toFixed(2);
+}
+
+function renderChannelDocSankey() {
+  const g = groupBy(filteredData, '创建渠道');
+  const cats = CHANNELS.filter(c => g[c]);
+  const chart = initChart('chartChannelDocSankey');
+  const chColors = { '微信': '#07c160', '客户端/Web': '#1a73e8', 'QQ': '#faad14', '其它': '#8c8c8c' };
+  const nodes = [];
+  const links = [];
+  const orderedCats = cats.filter(c => c !== '其它').concat(cats.filter(c => c === '其它'));
+  orderedCats.forEach(c => {
+    nodes.push({ name: c, itemStyle: { color: chColors[c] || '#999' } });
+  });
+  // 拆分：协作文档（编辑且协作）、仅编辑（编辑但未协作）、仅创建（未编辑）
+  // 总和 = 协作 + 仅编辑 + 仅创建 = 创建文档数
+  nodes.push({ name: '协作文档', itemStyle: { color: '#ea4335' } });
+  nodes.push({ name: '仅编辑', itemStyle: { color: '#34a853' } });
+  nodes.push({ name: '仅创建', itemStyle: { color: '#d9d9d9' } });
+  orderedCats.forEach(c => {
+    const created = g[c].创建文档数;
+    const edited = g[c].编辑文档数;
+    const collab = g[c].协作文档数;
+    const onlyEdited = Math.max(0, edited - collab);
+    const onlyCreated = Math.max(0, created - edited);
+    if (collab > 0) links.push({ source: c, target: '协作文档', value: collab, lineStyle: { color: chColors[c], opacity: 0.35 } });
+    if (onlyEdited > 0) links.push({ source: c, target: '仅编辑', value: onlyEdited, lineStyle: { color: chColors[c], opacity: 0.25 } });
+    if (onlyCreated > 0) links.push({ source: c, target: '仅创建', value: onlyCreated, lineStyle: { color: '#e0e0e0', opacity: 0.15 } });
+  });
+  chart.setOption({
+    tooltip: { trigger: 'item', formatter: p => {
+      if (p.dataType === 'edge') {
+        const rate = g[p.data.source] ? pct(p.data.value, g[p.data.source].创建文档数) : '';
+        return `${p.data.source} → ${p.data.target}<br>${fmt(p.data.value)}${rate ? ' (' + rate + ')' : ''}`;
+      }
+      return p.data.name;
+    }},
+    series: [{
+      type: 'sankey', layoutIterations: 0, emphasis: { focus: 'adjacency' },
+      orient: 'horizontal',
+      lineStyle: { curveness: 0.5 },
+      label: {
+        show: true, fontSize: 12, fontWeight: 'bold',
+        formatter: p => {
+          const name = p.data ? p.data.name : p.name;
+          if (g[name]) return `${name}\n创建 ${fmt(g[name].创建文档数)}`;
+          if (name === '协作文档') { const t = cats.reduce((s,c)=>s+g[c].协作文档数,0); return `协作文档\n${fmt(t)}`; }
+          if (name === '仅编辑') { const t = cats.reduce((s,c)=>s+Math.max(0,g[c].编辑文档数-g[c].协作文档数),0); return `仅编辑\n${fmt(t)}`; }
+          if (name === '仅创建') { const t = cats.reduce((s,c)=>s+Math.max(0,g[c].创建文档数-g[c].编辑文档数),0); return `仅创建\n${fmt(t)}`; }
+          return name;
+        }
+      },
+      nodeWidth: 22, nodeGap: 14,
+      data: nodes, links
+    }]
+  });
+}
+
+function renderChannelUserSankey() {
+  const g = groupBy(filteredData, '创建渠道');
+  const cats = CHANNELS.filter(c => g[c]);
+  const chart = initChart('chartChannelUserSankey');
+  const chColors = { '微信': '#07c160', '客户端/Web': '#1a73e8', 'QQ': '#faad14', '其它': '#8c8c8c' };
+  const nodes = [];
+  const links = [];
+  const orderedCats = cats.filter(c => c !== '其它').concat(cats.filter(c => c === '其它'));
+  orderedCats.forEach(c => {
+    nodes.push({ name: c, itemStyle: { color: chColors[c] || '#999' } });
+  });
+  nodes.push({ name: '浏览用户', itemStyle: { color: '#9c27b0' } });
+  nodes.push({ name: '未浏览', itemStyle: { color: '#d9d9d9' } });
+  orderedCats.forEach(c => {
+    const created = g[c].创建用户数;
+    const browsed = g[c].浏览用户数;
+    const notBrowsed = Math.max(0, created - browsed);
+    links.push({ source: c, target: '浏览用户', value: browsed, lineStyle: { color: chColors[c], opacity: 0.35 } });
+    if (notBrowsed > 0) {
+      links.push({ source: c, target: '未浏览', value: notBrowsed, lineStyle: { color: '#e0e0e0', opacity: 0.2 } });
+    }
+  });
+  chart.setOption({
+    tooltip: { trigger: 'item', formatter: p => {
+      if (p.dataType === 'edge') {
+        const rate = g[p.data.source] ? pct(p.data.value, g[p.data.source].创建用户数) : '';
+        return `${p.data.source} → ${p.data.target}<br>${fmt(p.data.value)}${rate ? ' (' + rate + ')' : ''}`;
+      }
+      return p.data.name;
+    }},
+    series: [{
+      type: 'sankey', layoutIterations: 0, emphasis: { focus: 'adjacency' },
+      orient: 'horizontal',
+      lineStyle: { curveness: 0.5 },
+      label: {
+        show: true, fontSize: 12, fontWeight: 'bold',
+        formatter: p => {
+          const name = p.data ? p.data.name : p.name;
+          if (g[name]) return `${name}\n创建用户 ${fmt(g[name].创建用户数)}`;
+          if (name === '浏览用户') { const t = cats.reduce((s,c)=>s+g[c].浏览用户数,0); return `浏览用户\n${fmt(t)}`; }
+          if (name === '未浏览') { const t = cats.reduce((s,c)=>s+Math.max(0,g[c].创建用户数-g[c].浏览用户数),0); return `未浏览\n${fmt(t)}`; }
+          return name;
+        }
+      },
+      nodeWidth: 22, nodeGap: 14,
+      data: nodes, links
+    }]
+  });
+}
+
+function renderSourceDocSankey() {
+  const g = groupBy(filteredData, '创建来源');
+  const cats = SOURCES.filter(c => g[c]);
+  const chart = initChart('chartSourceDocSankey');
+  const srcColors = { '外部文件上传': '#1a73e8', '内部原生创建': '#34a853', '未知': '#8c8c8c' };
+  const nodes = [];
+  const links = [];
+  const orderedCats = cats.filter(c => c !== '未知').concat(cats.filter(c => c === '未知'));
+  orderedCats.forEach(c => {
+    nodes.push({ name: c, itemStyle: { color: srcColors[c] || '#999' } });
+  });
+  nodes.push({ name: '协作文档', itemStyle: { color: '#ea4335' } });
+  nodes.push({ name: '仅编辑', itemStyle: { color: '#34a853' } });
+  nodes.push({ name: '仅创建', itemStyle: { color: '#d9d9d9' } });
+  orderedCats.forEach(c => {
+    const created = g[c].创建文档数;
+    const edited = g[c].编辑文档数;
+    const collab = g[c].协作文档数;
+    const onlyEdited = Math.max(0, edited - collab);
+    const onlyCreated = Math.max(0, created - edited);
+    if (collab > 0) links.push({ source: c, target: '协作文档', value: collab, lineStyle: { color: srcColors[c], opacity: 0.35 } });
+    if (onlyEdited > 0) links.push({ source: c, target: '仅编辑', value: onlyEdited, lineStyle: { color: srcColors[c], opacity: 0.25 } });
+    if (onlyCreated > 0) links.push({ source: c, target: '仅创建', value: onlyCreated, lineStyle: { color: '#e0e0e0', opacity: 0.15 } });
+  });
+  chart.setOption({
+    tooltip: { trigger: 'item', formatter: p => {
+      if (p.dataType === 'edge') {
+        const rate = g[p.data.source] ? pct(p.data.value, g[p.data.source].创建文档数) : '';
+        return `${p.data.source} → ${p.data.target}<br>${fmt(p.data.value)}${rate ? ' (' + rate + ')' : ''}`;
+      }
+      return p.data.name;
+    }},
+    series: [{
+      type: 'sankey', layoutIterations: 0, emphasis: { focus: 'adjacency' },
+      orient: 'horizontal',
+      lineStyle: { curveness: 0.5 },
+      label: {
+        show: true, fontSize: 12, fontWeight: 'bold',
+        formatter: p => {
+          const name = p.data ? p.data.name : p.name;
+          if (g[name]) return `${name}\n创建 ${fmt(g[name].创建文档数)}`;
+          if (name === '协作文档') { const t = cats.reduce((s,c)=>s+g[c].协作文档数,0); return `协作文档\n${fmt(t)}`; }
+          if (name === '仅编辑') { const t = cats.reduce((s,c)=>s+Math.max(0,g[c].编辑文档数-g[c].协作文档数),0); return `仅编辑\n${fmt(t)}`; }
+          if (name === '仅创建') { const t = cats.reduce((s,c)=>s+Math.max(0,g[c].创建文档数-g[c].编辑文档数),0); return `仅创建\n${fmt(t)}`; }
+          return name;
+        }
+      },
+      nodeWidth: 22, nodeGap: 14,
+      data: nodes, links
+    }]
+  });
+}
+
+function renderSourceRate() {
+  const g = groupBy(filteredData, '创建来源');
+  const cats = SOURCES.filter(c => g[c]);
+  const chart = initChart('chartSourceRate');
+  chart.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { top: 5 },
+    grid: { left: 60, right: 40, top: 50, bottom: 30 },
+    xAxis: { type: 'category', data: cats },
+    yAxis: [
+      { type: 'value', name: '转化率', axisLabel: { formatter: '{value}%' } },
+      { type: 'value', name: '浏览/创建用户比', axisLabel: { formatter: '{value}' } }
+    ],
+    series: [
+      { name: '编辑转化率', type: 'bar', itemStyle: { color: '#34a853', borderRadius: [3,3,0,0] }, data: cats.map(c => pctNum(g[c].编辑文档数, g[c].创建文档数)), label: { show: true, position: 'top', fontSize: 10, formatter: p => p.value + '%' } },
+      { name: '协作转化率', type: 'bar', itemStyle: { color: '#ea4335', borderRadius: [3,3,0,0] }, data: cats.map(c => pctNum(g[c].协作文档数, g[c].创建文档数)), label: { show: true, position: 'top', fontSize: 10, formatter: p => p.value + '%' } },
+      { name: '浏览/创建用户比', type: 'line', yAxisIndex: 1, symbol: 'circle', symbolSize: 8, lineStyle: { width: 2 }, itemStyle: { color: '#9c27b0' }, data: cats.map(c => g[c].创建用户数 === 0 ? 0 : +(g[c].浏览用户数 / g[c].创建用户数).toFixed(2)) }
+    ]
+  });
+}
+
+function renderMethodDocSankey() {
+  const g = groupBy(filteredData, '创建方式');
+  const sorted = Object.entries(g).sort((a, b) => b[1].创建文档数 - a[1].创建文档数);
+  const top = sorted.slice(0, 11);
+  const chart = initChart('chartMethodDocSankey');
+  const palette = ['#1a73e8','#34a853','#ea4335','#fbbc04','#9c27b0','#00bcd4','#ff7043','#8d6e63','#78909c','#e91e63','#4caf50'];
+  const nodes = [];
+  const links = [];
+  top.forEach(([name, val], i) => {
+    nodes.push({ name, itemStyle: { color: palette[i % palette.length] } });
+  });
+  nodes.push({ name: '协作文档', itemStyle: { color: '#ea4335' } });
+  nodes.push({ name: '仅编辑', itemStyle: { color: '#34a853' } });
+  nodes.push({ name: '仅创建', itemStyle: { color: '#d9d9d9' } });
+  top.forEach(([name, val], i) => {
+    const created = val.创建文档数;
+    const edited = val.编辑文档数;
+    const collab = val.协作文档数;
+    const onlyEdited = Math.max(0, edited - collab);
+    const onlyCreated = Math.max(0, created - edited);
+    const clr = palette[i % palette.length];
+    if (collab > 0) links.push({ source: name, target: '协作文档', value: collab, lineStyle: { color: clr, opacity: 0.35 } });
+    if (onlyEdited > 0) links.push({ source: name, target: '仅编辑', value: onlyEdited, lineStyle: { color: clr, opacity: 0.25 } });
+    if (onlyCreated > 0) links.push({ source: name, target: '仅创建', value: onlyCreated, lineStyle: { color: '#e0e0e0', opacity: 0.15 } });
+  });
+  chart.setOption({
+    tooltip: { trigger: 'item', formatter: p => {
+      if (p.dataType === 'edge') {
+        const src = top.find(t => t[0] === p.data.source);
+        const rate = src ? pct(p.data.value, src[1].创建文档数) : '';
+        return `${p.data.source} → ${p.data.target}<br>${fmt(p.data.value)}${rate ? ' (' + rate + ')' : ''}`;
+      }
+      return p.data.name;
+    }},
+    series: [{
+      type: 'sankey', layoutIterations: 0, emphasis: { focus: 'adjacency' },
+      orient: 'horizontal',
+      lineStyle: { curveness: 0.5 },
+      label: {
+        show: true, fontSize: 11, fontWeight: 'bold',
+        formatter: p => {
+          const name = p.data ? p.data.name : p.name;
+          const item = top.find(t => t[0] === name);
+          if (item) return `${name}\n创建 ${fmt(item[1].创建文档数)}`;
+          if (name === '协作文档') { const t = top.reduce((s,x)=>s+x[1].协作文档数,0); return `协作文档\n${fmt(t)}`; }
+          if (name === '仅编辑') { const t = top.reduce((s,x)=>s+Math.max(0,x[1].编辑文档数-x[1].协作文档数),0); return `仅编辑\n${fmt(t)}`; }
+          if (name === '仅创建') { const t = top.reduce((s,x)=>s+Math.max(0,x[1].创建文档数-x[1].编辑文档数),0); return `仅创建\n${fmt(t)}`; }
+          return name;
+        }
+      },
+      nodeWidth: 22, nodeGap: 10,
+      data: nodes, links
+    }]
+  });
+}
+
+function renderMethodBar() {
+  const g = groupBy(filteredData, '创建方式');
+  const sorted = Object.entries(g).sort((a, b) => b[1].创建文档数 - a[1].创建文档数);
+  const top = sorted.slice(0, 11);
+  const cats = top.map(t => t[0]).reverse();
+  const chart = initChart('chartMethodBar');
+  chart.setOption({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { top: 5 },
+    grid: { left: 180, right: 60, top: 40, bottom: 30 },
+    yAxis: { type: 'category', data: cats, axisLabel: { fontSize: 11 } },
+    xAxis: { type: 'value', axisLabel: { formatter: v => fmt(v) } },
+    series: ['创建文档数', '编辑文档数', '协作文档数'].map((m, i) => ({
+      name: m, type: 'bar', barGap: '5%',
+      itemStyle: { color: METRIC_COLORS[i], borderRadius: [0,3,3,0] },
+      data: cats.map(c => g[c][m]),
+      label: i === 0 ? { show: true, position: 'right', fontSize: 10, formatter: p => fmt(p.value) } : {}
+    }))
+  });
+}
+
+function renderMethodRate() {
+  const g = groupBy(filteredData, '创建方式');
+  const sorted = Object.entries(g).sort((a, b) => b[1].创建文档数 - a[1].创建文档数);
+  const top = sorted.slice(0, 11);
+  const cats = top.map(t => t[0]).reverse();
+  const chart = initChart('chartMethodRate');
+  chart.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { top: 5 },
+    grid: { left: 180, right: 60, top: 40, bottom: 30 },
+    yAxis: { type: 'category', data: cats, axisLabel: { fontSize: 11 } },
+    xAxis: { type: 'value', axisLabel: { formatter: '{value}%' }, max: v => Math.min(100, Math.ceil(v.max * 1.2)) },
+    series: [
+      { name: '编辑转化率', type: 'bar', itemStyle: { color: '#34a853', borderRadius: [0,3,3,0] }, data: cats.map(c => pctNum(g[c].编辑文档数, g[c].创建文档数)), label: { show: true, position: 'right', fontSize: 10, formatter: p => p.value + '%' } },
+      { name: '协作转化率', type: 'bar', itemStyle: { color: '#ea4335', borderRadius: [0,3,3,0] }, data: cats.map(c => pctNum(g[c].协作文档数, g[c].创建文档数)), label: { show: true, position: 'right', fontSize: 10, formatter: p => p.value + '%' } }
+    ]
+  });
+}
+
+function renderHeatmapEdit() {
+  const g = groupBy2(filteredData, '创建渠道', '创建来源');
+  const xCats = SOURCES;
+  const yCats = CHANNELS;
+  const data = [];
+  yCats.forEach((y, yi) => {
+    xCats.forEach((x, xi) => {
+      const k = y + '||' + x;
+      const v = g[k] ? pctNum(g[k].编辑文档数, g[k].创建文档数) : null;
+      if (v !== null) data.push([xi, yi, v]);
+    });
+  });
+  const chart = initChart('chartHeatmapEdit');
+  chart.setOption({
+    tooltip: { formatter: p => `${yCats[p.value[1]]} × ${xCats[p.value[0]]}<br>编辑转化率: <b>${p.value[2]}%</b>` },
+    grid: { left: 90, right: 80, top: 10, bottom: 40 },
+    xAxis: { type: 'category', data: xCats, splitArea: { show: true } },
+    yAxis: { type: 'category', data: yCats, splitArea: { show: true } },
+    visualMap: { min: 0, max: 80, calculable: true, orient: 'vertical', right: 0, top: 'center', inRange: { color: ['#fff5f5', '#ff6b6b', '#c0392b'] }, text: ['高', '低'], textStyle: { fontSize: 11 } },
+    series: [{
+      type: 'heatmap', data, label: { show: true, formatter: p => p.value[2] + '%', fontSize: 13, fontWeight: 'bold' },
+      emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)' } }
+    }]
+  });
+}
+
+function renderHeatmapCollab() {
+  const g = groupBy2(filteredData, '创建渠道', '创建来源');
+  const xCats = SOURCES;
+  const yCats = CHANNELS;
+  const data = [];
+  yCats.forEach((y, yi) => {
+    xCats.forEach((x, xi) => {
+      const k = y + '||' + x;
+      const v = g[k] ? pctNum(g[k].协作文档数, g[k].创建文档数) : null;
+      if (v !== null) data.push([xi, yi, v]);
+    });
+  });
+  const chart = initChart('chartHeatmapCollab');
+  chart.setOption({
+    tooltip: { formatter: p => `${yCats[p.value[1]]} × ${xCats[p.value[0]]}<br>协作转化率: <b>${p.value[2]}%</b>` },
+    grid: { left: 90, right: 80, top: 10, bottom: 40 },
+    xAxis: { type: 'category', data: xCats, splitArea: { show: true } },
+    yAxis: { type: 'category', data: yCats, splitArea: { show: true } },
+    visualMap: { min: 0, max: 15, calculable: true, orient: 'vertical', right: 0, top: 'center', inRange: { color: ['#f0f5ff', '#69b1ff', '#0050b3'] }, text: ['高', '低'], textStyle: { fontSize: 11 } },
+    series: [{
+      type: 'heatmap', data, label: { show: true, formatter: p => p.value[2] + '%', fontSize: 13, fontWeight: 'bold' },
+      emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)' } }
+    }]
+  });
+}
+
+function renderCollabCompose() {
+  const chart = initChart('chartCollabCompose');
+  // 按渠道汇总协作文档数
+  const gCh = groupBy(filteredData, '创建渠道');
+  const gSr = groupBy(filteredData, '创建来源');
+  const gMt = groupBy(filteredData, '创建方式');
+  const totalCollab = sumField(filteredData, '协作文档数');
+  const chColors = { '微信': '#07c160', '客户端/Web': '#1a73e8', 'QQ': '#faad14', '其它': '#8c8c8c' };
+  const srColors = { '外部文件上传': '#1a73e8', '内部原生创建': '#34a853', '未知': '#8c8c8c' };
+
+  // 三个饼图：按渠道、按来源、按方式Top8
+  const chData = Object.entries(gCh)
+    .map(([k,v]) => ({ name: k, value: v.协作文档数, itemStyle: { color: chColors[k] || '#999' } }))
+    .sort((a,b) => b.value - a.value);
+  const srData = Object.entries(gSr)
+    .map(([k,v]) => ({ name: k, value: v.协作文档数, itemStyle: { color: srColors[k] || '#999' } }))
+    .sort((a,b) => b.value - a.value);
+  const mtSorted = Object.entries(gMt).sort((a,b) => b[1].协作文档数 - a[1].协作文档数);
+  const top8 = mtSorted.slice(0, 8);
+  const otherCollab = mtSorted.slice(8).reduce((s,t) => s + t[1].协作文档数, 0);
+  const mtPalette = ['#1a73e8','#34a853','#ea4335','#fbbc04','#9c27b0','#00bcd4','#ff7043','#8d6e63','#bdbdbd'];
+  const mtData = top8.map(([k,v], i) => ({ name: k, value: v.协作文档数, itemStyle: { color: mtPalette[i] } }));
+  if (otherCollab > 0) mtData.push({ name: '其它方式', value: otherCollab, itemStyle: { color: '#bdbdbd' } });
+
+  chart.setOption({
+    tooltip: { trigger: 'item', formatter: p => `${p.seriesName}<br>${p.name}: ${fmt(p.value)} (${pct(p.value, totalCollab)})` },
+    legend: [
+      { top: 5, left: 'center', data: chData.map(d => d.name) }
+    ],
+    series: [
+      {
+        name: '按渠道', type: 'pie', radius: ['15%', '35%'], center: ['18%', '55%'],
+        label: { formatter: '{b}\n{d}%', fontSize: 11 },
+        data: chData
+      },
+      {
+        name: '按来源', type: 'pie', radius: ['15%', '35%'], center: ['50%', '55%'],
+        label: { formatter: '{b}\n{d}%', fontSize: 11 },
+        data: srData
+      },
+      {
+        name: '按方式', type: 'pie', radius: ['15%', '35%'], center: ['82%', '55%'],
+        label: { formatter: '{b}\n{d}%', fontSize: 10 },
+        data: mtData
+      }
+    ],
+    title: [
+      { text: '按渠道', left: '18%', top: '8%', textAlign: 'center', textStyle: { fontSize: 13, color: '#666' } },
+      { text: '按来源', left: '50%', top: '8%', textAlign: 'center', textStyle: { fontSize: 13, color: '#666' } },
+      { text: '按方式(Top8)', left: '82%', top: '8%', textAlign: 'center', textStyle: { fontSize: 13, color: '#666' } }
+    ]
+  });
+}
+
+function renderScatter() {
+  const chart = initChart('chartScatter');
+  const seriesMap = {};
+  CHANNELS.forEach(c => { seriesMap[c] = []; });
+  filteredData.forEach(d => {
+    if (!seriesMap[d.创建渠道]) seriesMap[d.创建渠道] = [];
+    seriesMap[d.创建渠道].push({
+      value: [d.创建用户数, d.浏览用户数, d.协作文档数, d.创建方式, d.创建来源],
+      symbolSize: Math.max(8, Math.min(60, Math.sqrt(d.协作文档数) * 0.8))
+    });
+  });
+  chart.setOption({
+    tooltip: {
+      formatter: p => {
+        const v = p.value;
+        return `<b>${p.seriesName}</b><br>创建方式: ${v[3]}<br>创建来源: ${v[4]}<br>创建用户数: ${fmt(v[0])}<br>浏览用户数: ${fmt(v[1])}<br>协作文档数: ${fmt(v[2])}`;
+      }
+    },
+    legend: { top: 5 },
+    grid: { left: 70, right: 30, top: 50, bottom: 50 },
+    xAxis: { type: 'value', name: '创建用户数', nameLocation: 'center', nameGap: 30, axisLabel: { formatter: v => fmt(v) } },
+    yAxis: { type: 'value', name: '浏览用户数', nameLocation: 'center', nameGap: 50, axisLabel: { formatter: v => fmt(v) } },
+    series: CHANNELS.map(c => ({
+      name: c, type: 'scatter',
+      itemStyle: { color: COLORS[c], opacity: 0.7 },
+      label: {
+        show: true, fontSize: 10, color: '#333',
+        formatter: p => {
+          const v = p.value;
+          return `${v[3]}\n创建${fmt(v[0])} 浏览${fmt(v[1])}`;
+        },
+        position: 'right'
+      },
+      labelLayout: { hideOverlap: true },
+      data: seriesMap[c] || []
+    }))
+  });
+}
+
+function renderSankey() {
+  const chart = initChart('chartSankey');
+  // Build links: channel -> source -> method, 过滤掉创建来源为"未知"的数据
+  const linkMap1 = {};
+  const linkMap2 = {};
+  const sankeyData = filteredData.filter(d => d.创建来源 !== '未知');
+  sankeyData.forEach(d => {
+    const k1 = d.创建渠道 + '→' + d.创建来源;
+    linkMap1[k1] = (linkMap1[k1] || 0) + d.创建文档数;
+    const k2 = d.创建来源 + '→' + d.创建方式;
+    linkMap2[k2] = (linkMap2[k2] || 0) + d.创建文档数;
+  });
+  // Compute node totals for label
+  const nodeTotals = {};
+  const nodes = new Set();
+  const links = [];
+  Object.entries(linkMap1).forEach(([k, v]) => {
+    const [s, t] = k.split('→');
+    const sn = '渠道-' + s;
+    const tn = '来源-' + t;
+    nodes.add(sn); nodes.add(tn);
+    nodeTotals[sn] = (nodeTotals[sn] || 0) + v;
+    links.push({ source: sn, target: tn, value: v });
+  });
+  Object.entries(linkMap2).forEach(([k, v]) => {
+    const [s, t] = k.split('→');
+    const sn = '来源-' + s;
+    const tn = '方式-' + t;
+    nodes.add(sn); nodes.add(tn);
+    nodeTotals[tn] = (nodeTotals[tn] || 0) + v;
+    links.push({ source: sn, target: tn, value: v });
+  });
+  // Compute source node totals from linkMap2
+  Object.entries(linkMap2).forEach(([k, v]) => {
+    const [s] = k.split('→');
+    const sn = '来源-' + s;
+    if (!nodeTotals[sn]) nodeTotals[sn] = 0;
+  });
+  // Use outgoing sum for 来源 nodes
+  const sourceOutTotals = {};
+  Object.entries(linkMap2).forEach(([k, v]) => {
+    const [s] = k.split('→');
+    const sn = '来源-' + s;
+    sourceOutTotals[sn] = (sourceOutTotals[sn] || 0) + v;
+  });
+  // Node array with label showing name + value
+  const nodeArr = [...nodes].map(n => {
+    const label = n.replace(/^(渠道|来源|方式)-/, '');
+    const total = nodeTotals[n] || sourceOutTotals[n] || 0;
+    return { name: n };
+  });
+  // Edge labels
+  const linksWithLabel = links.map(l => ({
+    ...l,
+    label: {
+      show: true,
+      fontSize: 10,
+      color: '#666',
+      formatter: () => fmt(l.value)
+    }
+  }));
+  chart.setOption({
+    tooltip: { trigger: 'item', formatter: p => {
+      if (p.dataType === 'edge') {
+        return `${p.data.source.replace(/^(渠道|来源|方式)-/, '')} → ${p.data.target.replace(/^(渠道|来源|方式)-/, '')}<br>创建文档数: ${fmt(p.data.value)}`;
+      }
+      const name = p.data.name;
+      const label = name.replace(/^(渠道|来源|方式)-/, '');
+      const total = nodeTotals[name] || sourceOutTotals[name] || 0;
+      return `${label}<br>创建文档数: ${fmt(total)}`;
+    }},
+    series: [{
+      type: 'sankey', layout: 'none', emphasis: { focus: 'adjacency' },
+      nodeAlign: 'left', orient: 'horizontal',
+      lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.4 },
+      label: {
+        show: true,
+        fontSize: 12,
+        fontWeight: 'bold',
+        formatter: p => {
+          const name = p.data.name || p.name;
+          const label = name.replace(/^(渠道|来源|方式)-/, '');
+          const total = nodeTotals[name] || sourceOutTotals[name] || 0;
+          return `${label}\n${fmt(total)}`;
+        }
+      },
+      nodeWidth: 22, nodeGap: 14,
+      data: nodeArr,
+      links: linksWithLabel
+    }]
+  });
+}
+
+function renderTable() {
+  const tbody = document.querySelector('#detailTable tbody');
+  const sorted = [...filteredData].sort((a, b) => b.创建文档数 - a.创建文档数);
+  tbody.innerHTML = sorted.map(d => {
+    const editR = pctNum(d.编辑文档数, d.创建文档数);
+    const collabR = pctNum(d.协作文档数, d.创建文档数);
+    const eCls = editR >= 40 ? 'rate-high' : editR >= 20 ? 'rate-mid' : 'rate-low';
+    const cCls = collabR >= 10 ? 'rate-high' : collabR >= 5 ? 'rate-mid' : 'rate-low';
+    return `<tr>
+      <td>${d.创建渠道}</td><td>${d.创建来源}</td><td>${d.创建方式}</td>
+      <td>${d.创建文档数.toLocaleString()}</td><td>${d.编辑文档数.toLocaleString()}</td><td>${d.协作文档数.toLocaleString()}</td>
+      <td>${d.创建用户数.toLocaleString()}</td><td>${d.浏览用户数.toLocaleString()}</td>
+      <td class="${eCls}">${editR}%</td><td class="${cCls}">${collabR}%</td>
+    </tr>`;
+  }).join('');
+}
+
+// ===== Insights =====
+function renderInsights() {
+  // --- 1. Sankey: 渠道→来源→方式 ---
+  const gCh = groupBy(filteredData, '创建渠道');
+  const gSr = groupBy(filteredData, '创建来源');
+  const gMt = groupBy(filteredData, '创建方式');
+  const totalCreate = sumField(filteredData, '创建文档数');
+
+  // Top channel
+  const chSorted = Object.entries(gCh).sort((a,b) => b[1].创建文档数 - a[1].创建文档数);
+  const topCh = chSorted[0];
+  // Top source
+  const srSorted = Object.entries(gSr).sort((a,b) => b[1].创建文档数 - a[1].创建文档数);
+  const topSr = srSorted[0];
+  // Top method
+  const mtSorted = Object.entries(gMt).sort((a,b) => b[1].创建文档数 - a[1].创建文档数);
+  const topMt = mtSorted[0];
+  const top3Mt = mtSorted.slice(0,3);
+
+  document.getElementById('insightSankey').innerHTML =
+    `<b>关键发现：</b>` +
+    `创建量最大的渠道为<b>${topCh[0]}</b>（${fmt(topCh[1].创建文档数)}，占${pct(topCh[1].创建文档数, totalCreate)}）；` +
+    `来源以<b>${topSr[0]}</b>为主（${fmt(topSr[1].创建文档数)}，占${pct(topSr[1].创建文档数, totalCreate)}）；` +
+    `创建方式 Top3 为 ${top3Mt.map(t => `<b>${t[0]}</b>(${fmt(t[1].创建文档数)})`).join('、')}，` +
+    `合计占比 <b>${pct(top3Mt.reduce((s,t)=>s+t[1].创建文档数,0), totalCreate)}</b>。`;
+
+  // --- 2. Channel Doc Sankey ---
+  const chItems = CHANNELS.filter(c => gCh[c]).map(c => ({
+    name: c,
+    created: gCh[c].创建文档数,
+    editRate: pctNum(gCh[c].编辑文档数, gCh[c].创建文档数),
+    collabRate: pctNum(gCh[c].协作文档数, gCh[c].创建文档数)
+  }));
+  const bestEditCh = chItems.reduce((a,b) => a.editRate > b.editRate ? a : b);
+  const bestCollabCh = chItems.reduce((a,b) => a.collabRate > b.collabRate ? a : b);
+  const worstEditCh = chItems.reduce((a,b) => a.editRate < b.editRate ? a : b);
+
+  document.getElementById('insightChannelDoc').innerHTML =
+    `<b>关键发现：</b>` +
+    `编辑转化率最高的渠道为<b>${bestEditCh.name}</b>（<span class="highlight-green">${bestEditCh.editRate}%</span>），` +
+    `协作转化率最高为<b>${bestCollabCh.name}</b>（<span class="highlight-green">${bestCollabCh.collabRate}%</span>）；` +
+    `<b>${worstEditCh.name}</b>编辑率最低（<span class="highlight-red">${worstEditCh.editRate}%</span>），大量文档创建后未被编辑。`;
+
+  // --- 3. Source Doc Sankey ---
+  const srItems = SOURCES.filter(c => gSr[c]).map(c => ({
+    name: c,
+    created: gSr[c].创建文档数,
+    editRate: pctNum(gSr[c].编辑文档数, gSr[c].创建文档数),
+    collabRate: pctNum(gSr[c].协作文档数, gSr[c].创建文档数)
+  }));
+  const bestEditSr = srItems.reduce((a,b) => a.editRate > b.editRate ? a : b);
+  const bestCollabSr = srItems.reduce((a,b) => a.collabRate > b.collabRate ? a : b);
+
+  document.getElementById('insightSourceDoc').innerHTML =
+    `<b>关键发现：</b>` +
+    `<b>${bestEditSr.name}</b>的编辑转化率最高（<span class="highlight-green">${bestEditSr.editRate}%</span>），` +
+    `<b>${bestCollabSr.name}</b>的协作转化率最高（<span class="highlight-green">${bestCollabSr.collabRate}%</span>）；` +
+    srItems.map(s => `${s.name}编辑率${s.editRate}%/协作率${s.collabRate}%`).join('，') + `。`;
+
+  // --- 4. Method Doc Sankey ---
+  const top5Mt = mtSorted.slice(0, 5).map(([name, val]) => ({
+    name, created: val.创建文档数,
+    editRate: pctNum(val.编辑文档数, val.创建文档数),
+    collabRate: pctNum(val.协作文档数, val.创建文档数)
+  }));
+  const bestCollabMt = Object.entries(gMt)
+    .filter(([,v]) => v.创建文档数 > 1000)
+    .map(([name,v]) => ({ name, collabRate: pctNum(v.协作文档数, v.创建文档数) }))
+    .sort((a,b) => b.collabRate - a.collabRate)[0];
+  const bestEditMt = Object.entries(gMt)
+    .filter(([,v]) => v.创建文档数 > 1000)
+    .map(([name,v]) => ({ name, editRate: pctNum(v.编辑文档数, v.创建文档数) }))
+    .sort((a,b) => b.editRate - a.editRate)[0];
+
+  document.getElementById('insightMethodDoc').innerHTML =
+    `<b>关键发现：</b>` +
+    `编辑转化率最高的方式为<b>${bestEditMt ? bestEditMt.name : '-'}</b>（<span class="highlight-green">${bestEditMt ? bestEditMt.editRate + '%' : '-'}</span>），` +
+    `协作转化率最高为<b>${bestCollabMt ? bestCollabMt.name : '-'}</b>（<span class="highlight-green">${bestCollabMt ? bestCollabMt.collabRate + '%' : '-'}</span>）；` +
+    `创建量前5的方式中：${top5Mt.map(t => `${t.name}(编辑率${t.editRate}%)`).join('、')}。`;
+
+  // --- 5. Scatter ---
+  const scatterData = filteredData.filter(d => d.创建用户数 > 0);
+  const maxBrowse = scatterData.reduce((a,b) => a.浏览用户数 > b.浏览用户数 ? a : b);
+  const maxCreate = scatterData.reduce((a,b) => a.创建用户数 > b.创建用户数 ? a : b);
+  const maxCollab = scatterData.reduce((a,b) => a.协作文档数 > b.协作文档数 ? a : b);
+
+  document.getElementById('insightScatter').innerHTML =
+    `<b>关键发现：</b>` +
+    `浏览用户数最高的组合为<b>${maxBrowse.创建渠道}-${maxBrowse.创建方式}</b>（浏览${fmt(maxBrowse.浏览用户数)}）；` +
+    `创建用户数最多为<b>${maxCreate.创建渠道}-${maxCreate.创建方式}</b>（${fmt(maxCreate.创建用户数)}）；` +
+    `协作文档数最大为<b>${maxCollab.创建渠道}-${maxCollab.创建方式}</b>（${fmt(maxCollab.协作文档数)}），` +
+    `说明该组合的文档协作活跃度最高。`;
+
+  // --- 6. Collab Compose ---
+  const totalCollabI = sumField(filteredData, '协作文档数');
+  const gChI = groupBy(filteredData, '创建渠道');
+  const gSrI = groupBy(filteredData, '创建来源');
+  const gMtI = groupBy(filteredData, '创建方式');
+  const topChCollab = Object.entries(gChI).sort((a,b) => b[1].协作文档数 - a[1].协作文档数)[0];
+  const topSrCollab = Object.entries(gSrI).sort((a,b) => b[1].协作文档数 - a[1].协作文档数)[0];
+  const topMtCollab = Object.entries(gMtI).sort((a,b) => b[1].协作文档数 - a[1].协作文档数).slice(0, 3);
+  document.getElementById('insightCollabCompose').innerHTML =
+    `<b>关键发现：</b>` +
+    `协作文档总量 <b>${fmt(totalCollabI)}</b>。` +
+    `渠道维度中<b>${topChCollab[0]}</b>贡献最多（${fmt(topChCollab[1].协作文档数)}，占${pct(topChCollab[1].协作文档数, totalCollabI)}）；` +
+    `来源维度中<b>${topSrCollab[0]}</b>占比最高（${fmt(topSrCollab[1].协作文档数)}，占${pct(topSrCollab[1].协作文档数, totalCollabI)}）；` +
+    `方式维度 Top3：${topMtCollab.map(t => `<b>${t[0]}</b>(${fmt(t[1].协作文档数)}，${pct(t[1].协作文档数, totalCollabI)})`).join('、')}。`;
+}
+
+// ===== Render all =====
+function renderAll() {
+  renderKPI();
+  renderChannelDocSankey();
+  renderSourceDocSankey();
+  renderMethodDocSankey();
+  renderScatter();
+  renderCollabCompose();
+  renderSankey();
+  renderTable();
+  renderInsights();
+}
+
+function toggleTable() {
+  const c = document.getElementById('tableContainer');
+  const icon = document.getElementById('tableToggleIcon');
+  if (c.style.display === 'none') {
+    c.style.display = '';
+    icon.textContent = '▼ 点击收起';
+  } else {
+    c.style.display = 'none';
+    icon.textContent = '▶ 点击展开';
+  }
+}
+
+// ===== Init =====
+initFilters();
+renderAll();
+
+// Resize
+window.addEventListener('resize', () => {
+  Object.values(charts).forEach(c => c.resize());
+});
+</script>
+</body>
+</html>
